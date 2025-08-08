@@ -1,71 +1,195 @@
-# Tmux MCP Server
+# 🖥️ Tmux MCP Coagulator
 
-Model Context Protocol server that enables Claude Desktop to interact with and view tmux session content. This integration allows AI assistants to read from, control, and observe your terminal sessions.
+## AI Supervision & Control System for Ubuntu Server Orchestration
 
-## Features
+A Model Context Protocol (MCP) server that enables AI agents (Claude Code) to monitor, supervise, and control tmux sessions system-wide. This is the neural interface for AI-driven software automation on Ubuntu servers.
 
-- List and search tmux sessions
-- View and navigate tmux windows and panes
-- Capture and expose terminal content from any pane
-- Execute commands in tmux panes and retrieve results (use it at your own risk ⚠️)
-- Create new tmux sessions and windows
+## 🎯 Purpose
 
-Check out this short video to get excited!
+In an environment where multiple Claude Code instances operate autonomously across different tmux sessions, this MCP server provides:
 
-</br>
+- **Real-time visibility** into all tmux panes across all sessions
+- **AI supervision** capabilities to detect when agents veer off-track
+- **Intervention tools** to redirect or stop runaway processes
+- **Historical tracking** of pane content changes
+- **Cross-agent coordination** through shared tmux awareness
 
-[![youtube video](http://i.ytimg.com/vi/3W0pqRF1RS0/hqdefault.jpg)](https://www.youtube.com/watch?v=3W0pqRF1RS0)
+## 🚀 What It Does
 
-## Prerequisites
+### System-Wide Tmux Monitoring
+- Discovers ALL tmux sessions, windows, and panes automatically
+- Captures pane content in real-time (configurable polling rate)
+- Tracks command execution, working directories, and pane dimensions
+- Maintains historical records with SQLite persistence
 
-- Node.js
+### AI Agent Supervision
+- Allows Claude Code instances to "see" what's happening in other terminals
+- Detects when AI agents are going off requirements or stuck in loops
+- Provides intervention capability (send Escape key, custom commands)
+- Enables multi-agent coordination through shared terminal awareness
+
+### Software Factory Integration
+- Powers the AI software factory by providing terminal-level orchestration
+- Enables Claude instances to spawn tasks in specific panes
+- Facilitates autonomous development workflows
+- Supports the Tmux-Orchestrator ecosystem for AI team management
+
+## 🛠️ Architecture
+
+```
+┌─────────────────────────────────────────────┐
+│         Claude Code Instances               │
+│    (Multiple AI Agents Running)             │
+└────────────┬────────────────────────────────┘
+             │ MCP Protocol (stdio)
+┌────────────▼────────────────────────────────┐
+│         Tmux MCP Server                     │
+│  ┌──────────────┐  ┌──────────────┐        │
+│  │ Tools/       │  │ Resources/   │        │
+│  │ Commands     │  │ Monitoring   │        │
+│  └──────┬───────┘  └──────┬───────┘        │
+│         │                  │                │
+│  ┌──────▼──────────────────▼───────┐       │
+│  │     Tmux Operations Layer       │       │
+│  │  (libtmux / subprocess calls)   │       │
+│  └──────────────┬──────────────────┘       │
+│                 │                           │
+│  ┌──────────────▼──────────────────┐       │
+│  │    SQLite Database              │       │
+│  │  (Historical tracking)          │       │
+│  └──────────────────────────────────┘       │
+└─────────────────────────────────────────────┘
+                 │
+┌────────────────▼────────────────────────────┐
+│          System Tmux Sessions               │
+│  ┌─────────┐ ┌─────────┐ ┌─────────┐      │
+│  │Session 1│ │Session 2│ │Session N│      │
+│  └─────────┘ └─────────┘ └─────────┘      │
+└─────────────────────────────────────────────┘
+```
+
+## 📦 Installation
+
+### Prerequisites
+- Ubuntu Server (tested on 22.04+)
+- Python 3.10+
 - tmux installed and running
+- Claude Code CLI installed
 
-## Usage
+### Setup
 
-### Configure Claude Desktop
-
-Add this MCP server to your Claude Desktop configuration:
-
-```json
-"mcpServers": {
-  "tmux": {
-    "command": "npx",
-    "args": ["-y", "tmux-mcp"]
-  }
-}
+1. Clone the repository:
+```bash
+git clone git@github.com:williavs/tmux-mcp-coag.git
+cd tmux-mcp-coag
 ```
 
-### MCP server options
-
-You can optionally specify the command line shell you are using, if unspecified it defaults to `bash`
-
-```json
-"mcpServers": {
-  "tmux": {
-    "command": "npx",
-    "args": ["-y", "tmux-mcp", "--shell-type=fish"]
-  }
-}
+2. Create virtual environment and install dependencies:
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install mcp
 ```
 
-The MCP server needs to know the shell only when executing commands, to properly read its exit status.
+3. Add to Claude Code (global user config):
+```bash
+claude mcp add tmux-monitor --scope user -- /path/to/tmux-mcp-coag/venv/bin/python /path/to/tmux-mcp-coag/src/__main__.py
+```
 
-## Available Resources
+4. Verify connection:
+```bash
+# In any Claude Code session, run:
+/mcp
+# Should show: tmux-monitor: Connected
+```
 
-- `tmux://sessions` - List all tmux sessions
-- `tmux://pane/{paneId}` - View content of a specific tmux pane
-- `tmux://command/{commandId}/result` - Results from executed commands
+## 🔧 MCP Tools Available
 
-## Available Tools
+### `list_all_panes`
+Lists all tmux panes across all sessions with metadata.
 
-- `list-sessions` - List all active tmux sessions
-- `find-session` - Find a tmux session by name
-- `list-windows` - List windows in a tmux session
-- `list-panes` - List panes in a tmux window
-- `capture-pane` - Capture content from a tmux pane
-- `create-session` - Create a new tmux session
-- `create-window` - Create a new window in a tmux session
-- `execute-command` - Execute a command in a tmux pane
-- `get-command-result` - Get the result of an executed command
+### `capture_pane_content(pane_id, num_lines)`
+Captures current or historical content from a specific pane.
 
+### `send_escape(pane_id)`
+Sends Escape key to interrupt a runaway process.
+
+### `send_keys(pane_id, keys)`
+Sends arbitrary key sequences to a pane.
+
+### `start_monitoring() / stop_monitoring()`
+Controls background monitoring and persistence.
+
+### `search_panes(query)`
+Searches across all pane content for specific text.
+
+## 📊 MCP Resources
+
+- `tmux://sessions` - List of all active tmux sessions
+- `tmux://panes` - All panes with current status
+- `tmux://pane/{id}/content` - Latest content for specific pane
+- `tmux://pane/{id}/history` - Historical content with timestamps
+
+## 🏭 Use Cases in AI Software Factory
+
+### 1. Multi-Agent Coordination
+Multiple Claude instances can coordinate by seeing what others are doing in real-time.
+
+### 2. Runaway Process Detection
+When an AI agent gets stuck in a loop or goes off-track, another agent can intervene.
+
+### 3. Autonomous Development Workflows
+AI agents can spawn terminals, run tests, monitor outputs, and react to results.
+
+### 4. System-Wide Awareness
+Any Claude instance can query what's happening anywhere in the system.
+
+### 5. Debugging & Troubleshooting
+AI agents can examine error outputs in other panes to provide assistance.
+
+## 🔒 Security Considerations
+
+- Runs with user permissions only
+- No sudo/root access by design
+- All operations logged to `logs/tmux-mcp.log`
+- Read-only by default, write operations require explicit tool calls
+
+## 🤝 Integration with Tmux-Orchestrator
+
+This MCP server is designed to work seamlessly with the Tmux-Orchestrator system, providing:
+- Terminal visibility for orchestrated AI teams
+- Cross-pane communication for agent coordination
+- Supervision layer for autonomous operations
+- Foundation for the AI software factory
+
+## 📈 Performance
+
+- Lightweight SQLite storage with deduplication
+- Configurable polling rates (default: 1Hz)
+- Async operation for non-blocking queries
+- Efficient stdio transport for Claude Code integration
+
+## 🐛 Troubleshooting
+
+### MCP Not Connecting
+1. Check logs: `tail -f logs/tmux-mcp.log`
+2. Verify tmux is running: `tmux ls`
+3. Test manually: `echo '{"jsonrpc": "2.0", "method": "initialize", "params": {"capabilities": {}}, "id": 1}' | python src/__main__.py`
+
+### Permission Issues
+- Ensure the venv Python has execute permissions
+- Check tmux socket permissions
+
+## 📝 License
+
+MIT License - See LICENSE.md
+
+## 🙏 Acknowledgments
+
+- Built on top of the MCP protocol by Anthropic
+- Inspired by the need for AI supervision in autonomous development
+- Part of the larger AI Software Factory ecosystem
+
+---
+
+**Built for the age of AI-driven development** 🚀
