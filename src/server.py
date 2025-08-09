@@ -22,6 +22,7 @@ from mcp.types import (
 )
 
 from tmux_ops import TmuxOperations
+from system_ops import SystemOps
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,7 @@ class TmuxMCPServer:
     def __init__(self):
         self.server = Server("tmux-mcp")
         self.tmux_ops = TmuxOperations()
+        self.system_ops = SystemOps()
         self.monitoring_task: Optional[asyncio.Task] = None
         self.monitoring_active = False
         self._setup_handlers()
@@ -203,6 +205,60 @@ class TmuxMCPServer:
                         "properties": {},
                         "additionalProperties": False
                     }
+                ),
+                Tool(
+                    name="system_snapshot",
+                    description="Get complete system state including deployments, services, ports, and resources",
+                    inputSchema={
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": False
+                    }
+                ),
+                Tool(
+                    name="check_deployments",
+                    description="Scan .claude/agent_comms for deployment context and status",
+                    inputSchema={
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": False
+                    }
+                ),
+                Tool(
+                    name="check_cloudflare",
+                    description="Check status of Cloudflare tunnels",
+                    inputSchema={
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": False
+                    }
+                ),
+                Tool(
+                    name="check_services",
+                    description="Check systemd services and Docker containers",
+                    inputSchema={
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": False
+                    }
+                ),
+                Tool(
+                    name="check_ports",
+                    description="List all listening ports",
+                    inputSchema={
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": False
+                    }
+                ),
+                Tool(
+                    name="system_resources",
+                    description="Get CPU, memory, disk usage and load",
+                    inputSchema={
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": False
+                    }
                 )
             ]
         
@@ -246,6 +302,30 @@ class TmuxMCPServer:
                 elif name == "stop_monitoring":
                     result = await self.stop_monitoring()
                     return [TextContent(type="text", text=result)]
+                    
+                elif name == "system_snapshot":
+                    snapshot = await self.system_ops.full_system_snapshot()
+                    return [TextContent(type="text", text=json.dumps(snapshot, indent=2))]
+                    
+                elif name == "check_deployments":
+                    deployments = await self.system_ops.scan_deployments()
+                    return [TextContent(type="text", text=json.dumps(deployments, indent=2))]
+                    
+                elif name == "check_cloudflare":
+                    tunnels = await self.system_ops.check_cloudflare_tunnels()
+                    return [TextContent(type="text", text=json.dumps(tunnels, indent=2))]
+                    
+                elif name == "check_services":
+                    services = await self.system_ops.check_services()
+                    return [TextContent(type="text", text=json.dumps(services, indent=2))]
+                    
+                elif name == "check_ports":
+                    ports = await self.system_ops.check_ports()
+                    return [TextContent(type="text", text=json.dumps(ports, indent=2))]
+                    
+                elif name == "system_resources":
+                    resources = await self.system_ops.get_system_resources()
+                    return [TextContent(type="text", text=json.dumps(resources, indent=2))]
                     
                 else:
                     raise ValueError(f"Unknown tool: {name}")
